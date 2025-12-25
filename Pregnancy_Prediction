@@ -1,0 +1,194 @@
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <algorithm> 
+
+using namespace std;
+
+struct RekapHarian {
+    int hariKe;
+    int skor;
+    string gejalaUtama;
+};
+
+void registerUser() {
+    string userBaru, passBaru, u, p;
+    bool tersedia = true;
+
+    cout << "\n========== REGISTER ==========" << endl;
+    cout << "Masukkan Username Baru: "; cin >> userBaru;
+    
+    ifstream fileCek("database_user.txt");
+    while (fileCek >> u >> p) {
+        if (u == userBaru) {
+            tersedia = false;
+            break;
+        }
+    }
+    fileCek.close();
+
+    if (!tersedia) {
+        cout << "Waduhhh Username sudah digunakan nih! Silakan pilih nama lain yaa." << endl;
+    } else {
+        cout << "Masukkan Password Baru: "; cin >> passBaru;
+        
+        ofstream fileSimpan("database_user.txt", ios::app);
+        fileSimpan << userBaru << " " << passBaru << endl;
+        fileSimpan.close();
+        
+        cout << "Registrasi Berhasil! Silakan Login lagi yaa" << endl;
+    }
+}
+
+bool loginSistem(string &userAktif) {
+    string username, password, u, p;
+    int pilihan;
+
+    while (true) {
+        cout << "\n========== WELCOME ==========" << endl;
+        cout << "1. Login" << endl;
+        cout << "2. Register" << endl;
+        cout << "3. Exit" << endl;
+        cout << "Pilih menu: "; cin >> pilihan;
+
+        if (pilihan == 1) {
+            cout << "\nUsername: "; cin >> username;
+            cout << "Password: "; cin >> password;
+
+            ifstream fileMasuk("database_user.txt");
+            bool ditemukan = false;
+            while (fileMasuk >> u >> p) {
+                if (u == username && p == password) {
+                    ditemukan = true;
+                    userAktif = username;
+                    break;
+                }
+            }
+            fileMasuk.close();
+            if (ditemukan) {
+                cout << "\nLogin Berhasil!" << username << ".\n" << endl;
+                return true;
+            } else {
+                cout << "Yahh Username atau Password salah, coba cek lagi yaa" << endl;
+            }
+        } 
+        else if (pilihan == 2) {
+            registerUser();
+        } 
+        else if (pilihan == 3) {
+            return false;
+        }
+        else {
+            cout << "Pilihan tidak valid" << endl;
+        }
+    }
+}
+
+void tampilkanHeader(string *judul) {
+    cout << "========================================" << endl;
+    cout << "   " << *judul << "   " << endl;
+    cout << "========================================" << endl;
+}
+void urutkanSkor(RekapHarian data[], int n) {
+    for (int i = 0; i < n - 1; i++) {
+        for (int j = 0; j < n - i - 1; j++) {
+            if (data[j].skor > data[j + 1].skor) {
+                swap(data[j], data[j + 1]);
+            }
+        }
+    }
+}
+
+int main() {
+	string namaUser = "";
+    if (!loginSistem(namaUser)) {
+        cout << "Akses ditolak." << endl;
+        return 0;
+    }
+    string judul = "PREGNANCY TRACKER";
+    string namaFile = "jurnal_" + namaUser + ".txt"; 
+    RekapHarian riwayat[7]; 
+    int hariBerjalan = 0;
+    int totalSkorSemua = 0;
+
+    tampilkanHeader(&judul); 
+
+    ifstream fileMasuk(namaFile.c_str());
+    if (fileMasuk.is_open()) {
+        while (hariBerjalan < 7 && fileMasuk >> riwayat[hariBerjalan].hariKe >> riwayat[hariBerjalan].skor >> riwayat[hariBerjalan].gejalaUtama) {
+            totalSkorSemua += riwayat[hariBerjalan].skor;
+            hariBerjalan++;
+        }
+        fileMasuk.close();
+    }
+
+    if (hariBerjalan < 7) {
+        cout << "\nHalo" << namaUser << "!Ini Hari Ke-" << hariBerjalan + 1 << endl;
+        
+        int skorHariIni = 0;
+        char jawab;
+        string gejala = "TidakAda";
+
+        cout << "1. Apakah kamu merasa mual? (y/n): "; cin >> jawab;
+        if (jawab == 'y' || jawab == 'Y') { skorHariIni += 3; gejala = "Mual"; }
+        
+        cout << "2. Nafsu makan berubah drastis? (y/n): "; cin >> jawab;
+        if (jawab == 'y' || jawab == 'Y') { skorHariIni += 2; if(gejala=="TidakAda") gejala = "NafsuMakan"; }
+        
+        cout << "3. Apakah kamu mengalami telat haid? (y/n): "; cin >> jawab;
+        if (jawab == 'y' || jawab == 'Y') { skorHariIni += 7; if(gejala == "TidakAda") gejala = "TelatHaid"; }
+        
+        cout << "4. Apakah payudara terasa sensitif? (y/n): "; cin >> jawab;
+        if (jawab == 'y' || jawab == 'Y') { skorHariIni += 3; if(gejala == "TidakAda") gejala = "PerubahanFisik"; }
+        
+        cout << "5. Apakah sering merasa lelah? (y/n) : "; cin >> jawab;
+        if (jawab == 'y' || jawab == 'Y') { skorHariIni += 2; if(gejala == "TidakAda") gejala = "Lelah"; }
+        
+        riwayat[hariBerjalan].hariKe = hariBerjalan + 1;
+        riwayat[hariBerjalan].skor = skorHariIni;
+        riwayat[hariBerjalan].gejalaUtama = gejala;
+
+        ofstream fileKeluar(namaFile.c_str(), ios::app);
+        fileKeluar << riwayat[hariBerjalan].hariKe << " " 
+                   << riwayat[hariBerjalan].skor << " " 
+                   << riwayat[hariBerjalan].gejalaUtama << endl;
+        fileKeluar.close();
+
+        cout << "\n>>> ANALISIS HARI KE-" << hariBerjalan + 1 << " <<<" << endl;
+        if (skorHariIni >= 10) cout << "Hasil: Potensi kehamilan sangat kuat." << endl;
+        else if (skorHariIni >= 5) cout << "Hasil: Gejala sedang, pantau terus." << endl;
+        else cout << "Hasil: Gejala rendah." << endl;
+        
+    } else {
+        cout << "\n--- Pregnancy Test 7 hari selesai yaa ---" << endl;
+        urutkanSkor(riwayat, 7);
+        for(int i=0; i<7; i++) {
+            cout << "- Hari " << riwayat[i].hariKe << ": " << riwayat[i].skor << " pts (" << riwayat[i].gejalaUtama << ")" << endl;
+        }
+
+        if (totalSkorSemua >= 40) {
+            cout << "\nKESIMPULAN: Peluang " << namaUser << " Kehamilan Tinggi." << endl;
+        } 
+        else if (totalSkorSemua >= 25) {
+            cout << "\nKESIMPULAN: Ada Peluang Kehamilan, namun belum pasti " << namaUser << endl;
+        } 
+        else {
+            cout << "\nKESIMPULAN: Gejala masih rendah." << endl;
+        }
+
+        cout << "\nHapus data? (y/n): ";
+        char hapus; cin >> hapus;
+        if (hapus == 'y') remove(namaFile.c_str());
+    }
+
+    cout << "\n========================================" << endl;
+    cout << "Ketik 'p' untuk Logout atau sembarang tombol untuk keluar: ";
+    char logout; cin >> logout;
+    if (logout == 'L' || logout == 'l') {
+        cout << "Logout berhasil. Sesi hari ini berakhir." << endl;
+    } else {
+        cout << "Keluar dari program." << endl;
+    }
+
+    return 0;
+}
